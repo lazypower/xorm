@@ -4,10 +4,36 @@
 
 package xorm
 
+import (
+	"context"
+	"database/sql"
+)
+
 // Begin a transaction
 func (session *Session) Begin() error {
+	return session.beginTx(session.ctx, nil)
+}
+
+// BeginTx begins a transaction with the provided options and adopts its context
+// for subsequent session operations. The context must not be nil. It returns
+// ErrTransactionAlreadyStarted when the session already has an active transaction.
+func (session *Session) BeginTx(ctx context.Context, opts *sql.TxOptions) error {
+	if ctx == nil {
+		return ErrInvalidTransactionContext
+	}
+	if !session.isAutoCommit {
+		return ErrTransactionAlreadyStarted
+	}
+	if err := session.beginTx(ctx, opts); err != nil {
+		return err
+	}
+	session.Context(ctx)
+	return nil
+}
+
+func (session *Session) beginTx(ctx context.Context, opts *sql.TxOptions) error {
 	if session.isAutoCommit {
-		tx, err := session.DB().BeginTx(session.ctx, nil)
+		tx, err := session.DB().BeginTx(ctx, opts)
 		if err != nil {
 			return err
 		}

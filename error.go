@@ -23,4 +23,8 @@ var (
 	ErrCacheFailed = errors.New("Cache failed")
 	// ErrConditionType condition type unsupported
 	ErrConditionType = errors.New("Unsupported condition type")
+	// ErrTransactionAlreadyStarted is returned when BeginTx is called inside a transaction
+	ErrTransactionAlreadyStarted = errors.New("transaction already started")
+	// ErrInvalidTransactionContext is returned when BeginTx receives a nil context
+	ErrInvalidTransactionContext = errors.New("transaction context is nil")
 )

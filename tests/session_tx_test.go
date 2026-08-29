@@ -5,11 +5,14 @@
 package tests
 
 import (
+	"context"
+	"database/sql"
 	"fmt"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"xorm.io/xorm/internal/utils"
 	"xorm.io/xorm/names"
 )
@@ -45,6 +48,29 @@ func TestTransaction(t *testing.T) {
 
 	err = session.Commit()
 	assert.NoError(t, err)
+}
+
+func TestTransactionOptions(t *testing.T) {
+	if dbType != "postgres" && dbType != "pgx" {
+		t.Skip("transaction isolation is verified with PostgreSQL")
+	}
+	require.NoError(t, PrepareEngine())
+	session := testEngine.NewSession()
+	t.Cleanup(func() {
+		require.NoError(t, session.Close())
+	})
+
+	require.NoError(t, session.BeginTx(context.Background(), &sql.TxOptions{
+		Isolation: sql.LevelSerializable,
+		ReadOnly:  true,
+	}))
+	rows, err := session.QueryString("SHOW transaction_isolation")
+	require.NoError(t, err)
+	require.Equal(t, []map[string]string{{"transaction_isolation": "serializable"}}, rows)
+	rows, err = session.QueryString("SHOW transaction_read_only")
+	require.NoError(t, err)
+	require.Equal(t, []map[string]string{{"transaction_read_only": "on"}}, rows)
+	require.NoError(t, session.Rollback())
 }
 
 func TestCombineTransaction(t *testing.T) {
